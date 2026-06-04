@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#121220">
+<title>炒股复盘笔记</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden;background:#121220;color:#e0e0e0;font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+input,textarea{-webkit-user-select:text;user-select:text;font-family:inherit;font-size:16px}
+button{font-family:inherit}
+#app{display:flex;flex-direction:column;height:100dvh;height:100vh}
+header{padding:14px 16px 10px;background:#1a1a2e;border-bottom:1px solid #2a2a3e;text-align:center;flex-shrink:0;padding-top:max(14px,env(safe-area-inset-top))}
+header h1{font-size:17px;font-weight:600;margin:0}
+main{flex:1;overflow-y:auto;padding:12px 14px;-webkit-overflow-scrolling:touch}
+/* Calendar */
+.cal{background:#1a1a2e;border-radius:12px;padding:12px;margin-bottom:14px}
+.cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.cal-head span{color:#e0e0e0;font-size:15px;font-weight:600}
+.cal-head button{background:none;border:none;color:#4fc3f7;font-size:22px;padding:4px 12px;cursor:pointer;border-radius:6px}
+.cal-wdays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin-bottom:4px}
+.cal-wdays div{color:#666;font-size:12px;padding:4px 0}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.day{padding:8px 0;text-align:center;border-radius:8px;cursor:pointer;font-size:14px;color:#ccc;position:relative}
+.day:hover{background:rgba(79,195,247,0.15)}
+.day.sel{background:#4fc3f7;color:#121212;font-weight:700}
+.day.today{border:1px solid #4fc3f7}
+.day.today.sel{border-color:transparent}
+.day .dot{width:4px;height:4px;border-radius:50%;background:#ff5252;margin:2px auto 0}
+.day.sel .dot{background:#121212}
+/* Tab bar */
+nav{display:flex;background:#1a1a2e;border-top:1px solid #2a2a3e;padding:6px 0;padding-bottom:max(6px,env(safe-area-inset-bottom));flex-shrink:0}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;background:none;border:none;cursor:pointer;color:#666;font-size:11px}
+nav button.active{color:#4fc3f7}
+nav button .icon{font-size:20px}
+/* Trade cards */
+.trade-card{background:#1a1a2e;border-radius:10px;padding:12px 14px;margin-bottom:10px;border-left:3px solid #333}
+.trade-card .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.trade-card .sname{font-size:15px;font-weight:600;color:#fff}
+.trade-card .scode{font-size:12px;color:#888;margin-left:8px}
+.badge{font-size:12px;padding:3px 10px;border-radius:4px;font-weight:600}
+.badge.buy{background:rgba(239,83,80,0.2);color:#ef5350}
+.badge.sell{background:rgba(38,166,154,0.2);color:#26a69a}
+.trade-card .body{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.trade-card .body>div{display:flex;flex-direction:column}
+.trade-card .dl{font-size:11px;color:#666}
+.trade-card .dv{font-size:14px;color:#ddd}
+.trade-card .dv.up{color:#ff5252;font-weight:600}
+.trade-card .dv.down{color:#26a69a;font-weight:600}
+.trade-card .reason{font-size:12px;color:#aaa;margin-bottom:6px;line-height:1.5}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.tags span{font-size:11px;padding:2px 8px;background:#16213e;border-radius:10px;color:#4fc3f7}
+.actions{display:flex;gap:8px;justify-content:flex-end}
+.actions button{padding:4px 12px;border:none;border-radius:6px;font-size:12px;cursor:pointer;background:transparent;color:#888}
+.actions .edit{color:#4fc3f7}
+.actions .del{color:#ef5350}
+/* Summary bar */
+.summary-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#1a1a2e;border-radius:8px;margin-bottom:8px;font-size:12px;color:#888}
+.summary-bar .up{color:#ff5252;font-weight:600}
+.summary-bar .down{color:#26a69a;font-weight:600}
+/* Empty */
+.empty{text-align:center;padding:40px 20px;color:#666}
+.empty .em{font-size:40px;margin-bottom:8px}
+.empty p{margin:0 0 14px;font-size:14px}
+/* Form */
+.form{background:#1a1a2e;border-radius:12px;padding:16px}
+.form h3{color:#e0e0e0;font-size:16px;margin-bottom:2px}
+.form .fdate{color:#888;font-size:13px;margin-bottom:14px}
+.fg{margin-bottom:14px;display:flex;flex-direction:column}
+.fg label{color:#aaa;font-size:13px;margin-bottom:4px}
+.fg label .opt{color:#666;font-size:11px;margin-left:4px}
+.fg input,.fg textarea{background:#16213e;border:1px solid #2a2a4a;border-radius:8px;padding:12px;color:#e0e0e0;outline:none;transition:border-color .2s}
+.fg input:focus,.fg textarea:focus{border-color:#4fc3f7}
+.fg textarea{resize:vertical;min-height:50px}
+.frow{display:flex;gap:10px}
+.frow .fg{flex:1}
+.dir-toggle{display:flex;gap:8px}
+.dir-btn{flex:1;padding:10px;border:1px solid #2a2a4a;border-radius:8px;background:#16213e;color:#888;font-size:14px;cursor:pointer;text-align:center}
+.dir-btn.sel.buy{background:#ef5350;border-color:#ef5350;color:#fff}
+.dir-btn.sel.sell{background:#26a69a;border-color:#26a69a;color:#fff}
+.pl-row{display:flex;gap:0}
+.pl-sign{width:48px;padding:10px 0;border:1px solid #2a2a4a;border-radius:8px 0 0 8px;background:#16213e;font-size:20px;font-weight:700;cursor:pointer;flex-shrink:none;text-align:center}
+.pl-sign.pos{background:rgba(239,83,80,0.2);border-color:#ef5350;color:#ef5350}
+.pl-sign.neg{background:rgba(38,166,154,0.2);border-color:#26a69a;color:#26a69a}
+.pl-amt{flex:1;border-radius:0 8px 8px 0 !important}
+.tag-list{display:flex;flex-wrap:wrap;gap:6px}
+.tag-chip{padding:6px 14px;border:1px solid #2a2a4a;border-radius:16px;background:#16213e;color:#888;font-size:13px;cursor:pointer}
+.tag-chip.sel{background:#4fc3f7;border-color:#4fc3f7;color:#121212}
+.fbtns{display:flex;gap:10px;margin-top:18px}
+.btn-c1{flex:1;padding:12px;background:transparent;border:1px solid #444;border-radius:8px;color:#aaa;font-size:15px;cursor:pointer}
+.btn-c2{flex:2;padding:12px;background:#4fc3f7;border:none;border-radius:8px;color:#121212;font-size:15px;font-weight:600;cursor:pointer}
+.btn-primary{width:100%;padding:12px;background:#4fc3f7;border:none;border-radius:8px;color:#121212;font-size:15px;font-weight:600;cursor:pointer;margin-top:4px}
+.btn-dashed{width:100%;padding:10px;background:transparent;border:1px dashed #444;border-radius:8px;color:#4fc3f7;font-size:14px;cursor:pointer}
+/* Review */
+.review{background:#1a1a2e;border-radius:12px;padding:14px;margin-top:4px}
+.review .rhead{display:flex;justify-content:space-between;align-items:center}
+.review .rtitle{color:#e0e0e0;font-size:15px}
+.review .rbtn{background:transparent;border:1px solid #4fc3f7;color:#4fc3f7;padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer}
+.review .rblock{margin-bottom:12px}
+.review .rlabel{font-size:13px;color:#4fc3f7;margin-bottom:4px;font-weight:500}
+.review .rtext{font-size:13px;color:#bbb;line-height:1.6;white-space:pre-wrap}
+.review .rempty{color:#666;font-size:13px;margin:12px 0 0;text-align:center}
+/* Stats */
+.stats h2{font-size:18px;margin-bottom:2px}
+.stats .month{color:#888;font-size:13px;margin-bottom:14px}
+.stat-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:#1a1a2e;border-radius:10px;padding:14px;text-align:center}
+.stat-card .v{font-size:24px;font-weight:700;color:#e0e0e0}
+.stat-card .v.red{color:#ff5252}
+.stat-card .v.green{color:#26a69a}
+.stat-card .l{font-size:12px;color:#888;margin-top:4px}
+.chart-box{background:#1a1a2e;border-radius:10px;padding:14px;margin-bottom:14px}
+.chart-box h4{color:#ccc;font-size:14px;margin-bottom:12px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:100px}
+.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bars .bar{border-radius:2px 2px 0 0;width:80%;min-height:2px}
+.bars .bar.red{background:#ff5252}
+.bars .bar.green{background:#26a69a}
+.bars .lbl{font-size:10px;color:#888;margin-top:4px}
+.tag-stats{background:#1a1a2e;border-radius:10px;padding:14px;margin-bottom:14px}
+.tag-stats h4{color:#ccc;font-size:14px;margin-bottom:12px}
+.trow{display:flex;align-items:center;padding:8px 0;border-bottom:1px solid #222}
+.trow:last-child{border-bottom:none}
+.trow .tn{flex:1;color:#ccc;font-size:13px}
+.trow .tc{color:#888;font-size:13px;margin-right:12px}
+.trow .tp{font-size:14px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>📈 炒股复盘笔记</h1></header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</div>
+
+<script>
+// ===== Storage =====
+const K = 'sr_data';
+function load(){try{return JSON.parse(localStorage.getItem(K))||{trades:[],reviews:{}}}catch(e){return{trades:[],reviews:{}}}}
+function save(d){localStorage.setItem(K,JSON.stringify(d))}
+
+// ===== State =====
+let data = load();
+let selDate = new Date().toISOString().slice(0,10);
+let tab = 'diary';
+let editingId = null;
+let showForm = false;
+
+// ===== Helpers =====
+function fmt(n){return n<0?'¥'+n.toFixed(2):'¥'+n.toFixed(2)}
+function plfmt(n){return n>0?'+'+n.toFixed(2):n.toFixed(2)}
+function tradesByDate(d){return data.trades.filter(t=>t.date===d)}
+function tradesByMonth(ym){return data.trades.filter(t=>t.date.startsWith(ym))}
+function tradeDates(){return[...new Set(data.trades.map(t=>t.date))].sort()}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+
+// ===== Render =====
+function render(){document.getElementById('main').innerHTML=renderMain();document.getElementById('nav').innerHTML=renderNav()}
+
+function renderNav(){
+  const tabs=[{k:'diary',i:'📅',l:'日记'},{k:'add',i:'➕',l:'交易'},{k:'stats',i:'📊',l:'统计'}];
+  return tabs.map(t=>`<button class="${tab===t.k?'active':''}" onclick="switchTab('${t.k}')"><span class="icon">${t.i}</span>${t.l}</button>`).join('');
+}
+
+function switchTab(tk){
+  tab=tk;
+  if(tk==='add'){editingId=null;showForm=true;selDate=new Date().toISOString().slice(0,10)}
+  else showForm=false;
+  render();
+}
+
+function renderMain(){
+  if(tab==='stats') return renderStats();
+  if(tab==='add'&&showForm) return renderForm();
+  return renderDiary();
+}
+
+// ===== Calendar =====
+function renderCal(){
+  const d=new Date(selDate);const y=d.getFullYear();const m=d.getMonth();
+  const today=new Date().toISOString().slice(0,10);
+  const dates=tradeDates();
+  const firstDay=new Date(y,m,1).getDay();
+  const totalDays=new Date(y,m+1,0).getDate();
+  let cells='';
+  for(let i=0;i<firstDay;i++) cells+='<div class="day"></div>';
+  for(let d=1;d<=totalDays;d++){
+    const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const cls=['day'];
+    if(ds===selDate) cls.push('sel');
+    if(ds===today) cls.push('today');
+    const dot=dates.includes(ds)?'<div class="dot"></div>':'';
+    cells+=`<div class="${cls.join(' ')}" onclick="pickDate('${ds}')">${d}${dot}</div>`;
+  }
+  return `<div class="cal">
+    <div class="cal-head"><button onclick="shiftMonth(-1)">‹</button><span>${y}年 ${m+1}月</span><button onclick="shiftMonth(1)">›</button></div>
+    <div class="cal-wdays"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
+    <div class="cal-grid">${cells}</div></div>`;
+}
+function shiftMonth(n){const d=new Date(selDate);d.setMonth(d.getMonth()+n);selDate=d.toISOString().slice(0,10);render()}
+function pickDate(d){selDate=d;render()}
+
+// ===== Diary =====
+function renderDiary(){
+  const trades=tradesByDate(selDate);
+  const totalPL=trades.reduce((s,t)=>s+(t.pl||0),0);
+  const buys=trades.filter(t=>t.dir==='buy').length;
+  const sells=trades.filter(t=>t.dir==='sell').length;
+  let h='';
+  if(trades.length>0){
+    h+=`<div class="summary-bar"><span>共 ${trades.length} 笔</span><span>买 ${buys} / 卖 ${sells}</span>
+      <span class="${totalPL>0?'up':totalPL<0?'down':''}">盈亏 ${plfmt(totalPL)}</span></div>`;
+    trades.forEach(t=>{
+      const isB=t.dir==='buy';
+      const tags=t.tags?t.tags.map(tg=>`<span>${tg}</span>`).join(''):'';
+      h+=`<div class="trade-card">
+        <div class="head"><div><span class="sname">${esc(t.name)}</span><span class="scode">${esc(t.code)}</span></div>
+        <span class="badge ${isB?'buy':'sell'}">${isB?'买入':'卖出'}</span></div>
+        <div class="body">
+          <div><span class="dl">价格</span><span class="dv">${fmt(t.price)}</span></div>
+          <div><span class="dl">数量</span><span class="dv">${t.qty}股</span></div>
+          <div><span class="dl">金额</span><span class="dv">¥${t.amt.toLocaleString()}</span></div>
+          ${t.pl!=null?`<div><span class="dl">盈亏</span><span class="dv ${t.pl>0?'up':t.pl<0?'down':''}">${plfmt(t.pl)}</span></div>`:''}
+        </div>
+        ${t.reason?`<div class="reason">📌 ${esc(t.reason)}</div>`:''}
+        ${tags?`<div class="tags">${tags}</div>`:''}
+        <div class="actions"><button class="edit" onclick="editTrade('${t.id}')">编辑</button><button class="del" onclick="delTrade('${t.id}')">删除</button></div></div>`;
+    });
+    h+='<button class="btn-dashed" onclick="addNew()">+ 添加交易</button>';
+  } else {
+    h+=`<div class="empty"><div class="em">📝</div><p>当日暂无交易记录</p><button class="btn-primary" onclick="addNew()" style="width:auto;padding:10px 24px">+ 添加交易</button></div>`;
+  }
+  h+=renderReview();
+  return renderCal()+h;
+}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+// ===== Review =====
+function renderReview(){
+  const r=data.reviews[selDate]||{ma:'',mistakes:'',improve:'',plan:''};
+  const has=r.ma||r.mistakes||r.improve||r.plan;
+  const fields=[{k:'ma',l:'📊 大盘分析',p:'今日大盘走势、成交量、板块轮动...'},
+    {k:'mistakes',l:'❌ 今日错误',p:'犯了哪些错误？追高？没止损？...'},
+    {k:'improve',l:'💡 改进措施',p:'如何避免同样的错误？'},
+    {k:'plan',l:'📋 明日计划',p:'明天的交易计划和策略...'}];
+  if(showForm&&'review'===editingId) return renderReviewEdit();
+  let h='<div class="review"><div class="rhead"><span class="rtitle">📝 每日总结</span><button class="rbtn" onclick="editReview()">'+(has?'编辑':'+ 写总结')+'</button></div>';
+  if(has){fields.forEach(f=>{if(r[f.k])h+=`<div class="rblock"><div class="rlabel">${f.l}</div><div class="rtext">${esc(r[f.k])}</div></div>`})}
+  else h+='<div class="rempty">点击上方按钮，写下今日复盘总结</div>';
+  return h+'</div>';
+}
+function editReview(){editingId='review';showForm=true;render()}
+function renderReviewEdit(){
+  const r=data.reviews[selDate]||{ma:'',mistakes:'',improve:'',plan:''};
+  const fields=[{k:'ma',l:'📊 大盘分析',p:'今日大盘走势、成交量、板块轮动...'},
+    {k:'mistakes',l:'❌ 今日错误',p:'犯了哪些错误？追高？没止损？...'},
+    {k:'improve',l:'💡 改进措施',p:'如何避免同样的错误？'},
+    {k:'plan',l:'📋 明日计划',p:'明天的交易计划和策略...'}];
+  let h='<div class="form"><h3>📝 编辑每日总结</h3><p class="fdate">'+selDate+'</p>';
+  fields.forEach(f=>{
+    h+=`<div class="fg"><label>${f.l}</label>
+      <textarea rows="3" id="rev_${f.k}" placeholder="${f.p}">${esc(r[f.k]||'')}</textarea></div>`;
+  });
+  h+='<div class="fbtns"><button class="btn-c1" onclick="cancelForm()">取消</button><button class="btn-c2" onclick="saveReview()">保存总结</button></div></div>';
+  return h;
+}
+function saveReview(){
+  const r={ma:document.getElementById('rev_ma').value.trim(),
+    mistakes:document.getElementById('rev_mistakes').value.trim(),
+    improve:document.getElementById('rev_improve').value.trim(),
+    plan:document.getElementById('rev_plan').value.trim()};
+  data.reviews[selDate]=r;save(data);cancelForm();
+}
+
+// ===== Trade Form =====
+const TAGS=['追涨','低吸','打板','止损','止盈','做T','抄底','突破'];
+let _dir='buy';
+let _tags=[];
+
+function addNew(){editingId=null;showForm=true;tab='add';_dir='buy';_tags=[];render()}
+function editTrade(id){editingId=id;showForm=true;tab='add';const t=data.trades.find(x=>x.id===id);if(t){_dir=t.dir;_tags=[...(t.tags||[])]}render()}
+function cancelForm(){editingId=null;showForm=false;render()}
+
+function setDir(d){
+  _dir=d;
+  // Update DOM directly, no full re-render
+  var buyBtn=document.querySelector('.dir-btn.buy')||document.querySelector('.dir-btn');
+  var sellBtn=document.querySelectorAll('.dir-btn')[1];
+  if(d==='buy'){buyBtn.className='dir-btn sel buy';sellBtn.className='dir-btn'}
+  else{sellBtn.className='dir-btn sel sell';buyBtn.className='dir-btn'}
+}
+
+function togglePLSign(){
+  var b=document.getElementById('f_plsign');
+  b.classList.toggle('pos');b.classList.toggle('neg');
+  b.textContent=b.classList.contains('neg')?'−':'+';
+}
+
+function toggleTag(tg){
+  var idx=_tags.indexOf(tg);
+  if(idx>=0) _tags.splice(idx,1); else _tags.push(tg);
+  var b=document.getElementById('tag_'+tg);
+  if(b) b.classList.toggle('sel');
+}
+
+function renderForm(){
+  const t=editingId?data.trades.find(x=>x.id===editingId):null;
+  const isEdit=!!t;
+  const tags=t?t.tags||[]:[];
+  const plAbs=t&&t.pl!=null?String(Math.abs(t.pl)):'';
+  const plNeg=t&&t.pl<0;
+  const dir=t?t.dir:'buy';
+  let h=`<div class="form"><h3>${isEdit?'编辑交易':'添加交易'}</h3><p class="fdate">${selDate}</p>
+    <div class="frow"><div class="fg"><label>股票代码</label><input id="f_code" placeholder="如 600519" value="${hesc(t?t.code:'')}"></div>
+    <div class="fg"><label>股票名称</label><input id="f_name" placeholder="如 贵州茅台" value="${hesc(t?t.name:'')}"></div></div>
+    <div class="fg"><label>买卖方向</label><div class="dir-toggle">
+      <button class="dir-btn${dir==='buy'?' sel buy':''}" onclick="setDir('buy')">买入</button>
+      <button class="dir-btn${dir==='sell'?' sel sell':''}" onclick="setDir('sell')">卖出</button></div></div>
+    <div class="frow"><div class="fg"><label>价格</label><input id="f_price" type="text" inputmode="decimal" placeholder="成交价" value="${hesc(t?t.price:'')}"></div>
+    <div class="fg"><label>数量（股）</label><input id="f_qty" type="text" inputmode="numeric" placeholder="100" value="${hesc(t?t.qty:'')}"></div></div>
+    <div class="fg"><label>盈亏金额（¥）<span class="opt">选填</span></label>
+    <div class="pl-row">
+      <button class="pl-sign${plNeg?' neg':' pos'}" id="f_plsign" onclick="togglePLSign()">${plNeg?'−':'+'}</button>
+      <input class="pl-amt" id="f_pl" type="text" inputmode="decimal" placeholder="金额" value="${plAbs}"></div></div>
+    <div class="fg"><label>交易理由</label><textarea id="f_reason" rows="2" placeholder="为什么做这笔交易？技术面/消息面/情绪面...">${hesc(t?t.reason||'':'')}</textarea></div>
+    <div class="fg"><label>标签</label><div class="tag-list">`;
+  TAGS.forEach(tg=>{h+=`<button class="tag-chip${tags.includes(tg)?' sel':''}" id="tag_${tg}" onclick="toggleTag('${tg}')">${tg}</button>`});
+  h+=`</div></div>
+    <div class="fbtns"><button class="btn-c1" onclick="cancelForm()">取消</button><button class="btn-c2" onclick="saveTrade()">保存</button></div></div>`;
+  return h;
+}
+
+function hesc(s){if(s===null||s===undefined)return'';return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function saveTrade(){
+  var code=document.getElementById('f_code').value.trim();
+  var name=document.getElementById('f_name').value.trim();
+  var price=parseFloat(document.getElementById('f_price').value);
+  var qty=parseInt(document.getElementById('f_qty').value);
+  var plStr=document.getElementById('f_pl').value.trim();
+  var plSignEl=document.getElementById('f_plsign');
+  var isNeg=plSignEl.classList.contains('neg');
+  var reason=document.getElementById('f_reason').value.trim();
+
+  if(!code){alert('请输入股票代码');return}
+  if(!name){alert('请输入股票名称');return}
+  if(isNaN(price)||price<=0){alert('请输入有效的成交价格');return}
+  if(isNaN(qty)||qty<=0){alert('请输入有效的数量');return}
+
+  // Read tags from DOM
+  var tags=[];
+  for(var i=0;i<TAGS.length;i++){
+    var el=document.getElementById('tag_'+TAGS[i]);
+    if(el&&el.classList.contains('sel')) tags.push(TAGS[i]);
+  }
+
+  var pl=plStr===''?null:(isNeg?-1:1)*parseFloat(plStr);
+  var tradeObj={id:editingId||uid(),date:selDate,code:code,name:name,dir:_dir,price:price,qty:qty,amt:price*qty,pl:pl,reason:reason,tags:tags,ts:Date.now()};
+
+  if(editingId){
+    var idx=data.trades.findIndex(function(x){return x.id===editingId});
+    if(idx>=0) data.trades[idx]=tradeObj;
+  } else {
+    data.trades.push(tradeObj);
+  }
+  save(data);
+  editingId=null;showForm=false;tab='diary';render();
+}
+
+function delTrade(id){if(confirm('确定删除这条交易记录吗？')){data.trades=data.trades.filter(function(t){return t.id!==id});save(data);render()}}
+
+// ===== Stats =====
+function renderStats(){
+  const now=new Date();
+  const ym=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const mt=tradesByMonth(ym);
+  const mpl=mt.reduce((s,t)=>s+(t.pl||0),0);
+  const wins=mt.filter(t=>t.pl>0).length;
+  const losses=mt.filter(t=>t.pl<0).length;
+  const withPL=mt.filter(t=>t.pl!=null).length;
+  const wr=withPL>0?Math.round(wins/withPL*100):'--';
+
+  // Daily PL chart
+  const daily={};
+  mt.forEach(t=>{daily[t.date]=(daily[t.date]||0)+(t.pl||0)});
+  const chart=Object.entries(daily).sort(([a],[b])=>a.localeCompare(b)).slice(-30);
+  const maxPL=Math.max(...chart.map(([,v])=>Math.abs(v)),1);
+
+  // Tag stats
+  const tagMap={};
+  mt.forEach(t=>{(t.tags||[]).forEach(tg=>{if(!tagMap[tg])tagMap[tg]={cnt:0,pl:0};tagMap[tg].cnt++;tagMap[tg].pl+=t.pl||0})});
+
+  let h=`<div class="stats"><h2>📈 交易统计</h2><p class="month">${now.getFullYear()}年 ${now.getMonth()+1}月</p>
+    <div class="stat-cards">
+      <div class="stat-card"><span class="v">${mt.length}</span><span class="l">交易次数</span></div>
+      <div class="stat-card"><span class="v${mpl>0?' red':mpl<0?' green':''}">${mpl>0?'+':''}${mpl.toFixed(0)}</span><span class="l">本月盈亏</span></div>
+      <div class="stat-card"><span class="v">${wr}${wr!=='--'?'%':''}</span><span class="l">胜率</span></div>
+      <div class="stat-card"><span class="v">${wins}/${losses}</span><span class="l">盈/亏笔数</span></div></div>`;
+
+  if(chart.length){
+    h+='<div class="chart-box"><h4>每日盈亏分布</h4><div class="bars">';
+    chart.forEach(([d,pl])=>{const pct=Math.abs(pl)/maxPL*100;const day=d.slice(-2);
+      h+=`<div class="col"><div class="bar ${pl>=0?'red':'green'}" style="height:${Math.max(pct,4)}%"></div><span class="lbl">${day}日</span></div>`});
+    h+='</div></div>';
+  }
+
+  if(Object.keys(tagMap).length){
+    h+='<div class="tag-stats"><h4>按策略标签统计</h4>';
+    Object.entries(tagMap).sort(([,a],[,b])=>b.cnt-a.cnt).forEach(([tg,{cnt,pl}])=>{
+      h+=`<div class="trow"><span class="tn">${tg}</span><span class="tc">${cnt}次</span>
+        <span class="tp" style="color:${pl>0?'#ff5252':pl<0?'#26a69a':'#888'}">${pl>0?'+':''}${pl.toFixed(0)}</span></div>`});
+    h+='</div>';
+  }
+
+  if(!mt.length)h+='<div class="empty"><div class="em">📊</div><p>暂无交易数据</p></div>';
+  return h+'</div>';
+}
+
+// ===== Init =====
+render();
+</script>
+</body>
+</html>
